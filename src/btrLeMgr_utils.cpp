@@ -39,6 +39,9 @@
 #include "btrLeMgr_logger.h"
 #include "rfcapi.h"
 
+#include "safec_lib.h"
+
+
 #define MAX_MACADDR_SIZE            20
 #define MAX_RFC_URL_SIZE            100
 #define PARAM_SIZE                  512
@@ -99,7 +102,7 @@ bool notifyLeDeviceToCloud( char* apLeDevId )
 
         /* Specify the POST data */
         char data[200] = {'\0'};
-        memset(data, 0, 200);
+        MEMSET_S(data, sizeof(data), 0, 200);
         snprintf(data, 199, "{\"device_id\":\"mac:%s\",\"request-id\":\"LE_%d\",\"tile_id\":\"%s\"}",pMac, ui32ReqId, apLeDevId);
 
         BTRLEMGRLOG_INFO("Json payload is (%s). \n", data);
@@ -156,9 +159,8 @@ size_t write_response(void *ptr, size_t size, size_t nmemb, struct res_data *res
       BTRLEMGRLOG_ERROR("Failed to allocate memory.\n");
       return 0;
     }
-
-    memcpy((resp->buff + index), ptr, n);
-    resp->buff[resp->size] = '\0';
+    MEMCPY_S((resp->buff + index),resp->size + 1 -index , ptr, n);
+   resp->buff[resp->size] = '\0';
 
     return size * nmemb;
 }
@@ -264,7 +266,8 @@ int setCustomerPreference()
  
     char *pMac                  = getSTBMac();
     const char*  pURL        = getRfcPrefUrl();
-
+    errno_t rc = -1;
+    
     if(!pMac) {
         BTRLEMGRLOG_ERROR("Failed to get STB Mac.\n");
         return (ret);
@@ -291,8 +294,11 @@ int setCustomerPreference()
 
       resp.buff[0] = '\0';
 
-      sprintf(mac_header,"mac: %s", pMac);
- 
+      rc = sprintf_s(mac_header, sizeof(mac_header),"mac: %s", pMac);
+      if(rc < EOK)
+      {
+	      ERR_CHK(rc);
+      }
       //Have to update this later, once end-point is availabe.
       //headers = curl_slist_append(headers, "Content-Type: application/json");
       headers = curl_slist_append(headers, mac_header);
@@ -354,7 +360,7 @@ char* getRfcUrl()
 void setRfcUrl(char* apRfcUrl)
 {
     if(apRfcUrl) {
-        memset(gpcRfcUrl, 0, MAX_RFC_URL_SIZE);
+        MEMSET_S(gpcRfcUrl, MAX_RFC_URL_SIZE, 0, MAX_RFC_URL_SIZE);
         strncpy(gpcRfcUrl, apRfcUrl, MAX_RFC_URL_SIZE-1); //CID :163796 Buffer not null terminated 
         BTRLEMGRLOG_DEBUG("Set RFC Reporting URL [%s].\n\n", gpcRfcUrl);
     }
@@ -724,7 +730,7 @@ bool generateUrlOauthBaseString(const char *in_uri_method, std::string& out_base
         std::string output = "";
         FILE *pipe=NULL;
 
-        memset(buff, 0, sizeof(buff));
+        MEMSET_S(buff, sizeof(buff), 0, sizeof(buff));
         pipe = popen(cmd.c_str(),"r");
         if(pipe != NULL)
         {
@@ -800,8 +806,12 @@ char *encodeBase64(const unsigned char *input, int length)
 
     BTRLEMGRLOG_TRACE("Encoded Data (%s), length is (%llu)\n",bptr->data, (unsigned long long)bptr->length);
     char *buff = (char *)malloc(bptr->length+1);
-    memcpy(buff, bptr->data, bptr->length);
-    buff[bptr->length] = 0;
+    if(buff!=NULL)
+    {
+    MEMCPY_S(buff,bptr->length+1, bptr->data, bptr->length);
+      buff[bptr->length] = 0;
+    }
+    
 //    BIO_set_close(b64, BIO_NOCLOSE);
     BIO_free_all(b64);
     return buff;

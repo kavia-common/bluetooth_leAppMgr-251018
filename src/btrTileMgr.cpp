@@ -35,6 +35,7 @@
 #include "hostIf_tr69ReqHandler.h"
 #include "libIBus.h"
 
+#include "safec_lib.h"
 
 #define MAX_LE_TILE_NOTIFY_INTERVAL     15*60  // 15 min
 #define MAX_LE_TILE_RECONNECT_INTERVAL  30*60  // 30 min
@@ -536,7 +537,7 @@ BtrTileMgr::notifyTileInfoCloud (
             uuid_t id;
             char idbuff[64];
             uuid_generate_random(id);
-            memset(idbuff, 0, sizeof(idbuff));
+            MEMSET_S(idbuff, sizeof(idbuff), 0, sizeof(idbuff));
             uuid_unparse(id, idbuff);
 
             std::string device_id_val = "mac:";
@@ -938,7 +939,7 @@ BtrTileMgr::do_webpa_notify (
     BTRLEMGRLOG_INFO("Json payload is ( %s ). \n", jsonPkt);
 
     HOSTIF_MsgData_t param;
-    memset (&param, 0, sizeof(HOSTIF_MsgData_t));
+    MEMSET_S(&param, sizeof(HOSTIF_MsgData_t), 0, sizeof(HOSTIF_MsgData_t));
     snprintf (param.paramName, TR69HOSTIFMGR_MAX_PARAM_LEN, "Device.DeviceInfo.X_RDKCENTRAL-COM_xBlueTooth.BLE.Tile.Cmd.Notify");
     snprintf (param.paramValue, TR69HOSTIFMGR_MAX_PARAM_LEN, "%s", jsonPkt);
     param.paramtype = hostIf_StringType;
@@ -1786,7 +1787,7 @@ BtrTileMgr::form_TOA_CMD_OPEN_CHANNEL_Payload (
     BTRLEMGR_Result_t ret = LEMGR_RESULT_SUCCESS;
     size_t rand_decodedlength=0;
     size_t session_token_decodedlength=0;
-
+    errno_t rc = -1;
     BTRLEMGRLOG_TRACE("Entering..\n");
 
     if (!m_stRingAttributes.rand_A.empty()) {
@@ -1818,14 +1819,23 @@ BtrTileMgr::form_TOA_CMD_OPEN_CHANNEL_Payload (
         hexstring += _1_BYTE_TOA_CID;
 
         for(unsigned int i=0; i < session_token_decodedlength ; i++) {
-            sprintf(hexbyte,"%02x",session_token[i]);
-            hexstring += hexbyte;
+           rc = sprintf_s(hexbyte, sizeof(hexbyte), "%02x",session_token[i]);
+           if(rc < EOK)
+	   {
+		  ERR_CHK(rc);
+	   } 
+	   hexstring += hexbyte;
         }
         hexstring += _1_BYTE_TOA_CMD_OPEN_CHANNEL;
 
         for(unsigned int i =0; i < rand_decodedlength; i++) {
-            sprintf(hexbyte,"%02x",rand_a[i]);
-            hexstring += hexbyte;
+            rc = sprintf_s(hexbyte,  sizeof(hexbyte),"%02x",rand_a[i]);
+            if(rc < EOK)
+	    {
+                 ERR_CHK(rc);
+            }
+
+	    hexstring += hexbyte;
         }
 
         BTRLEMGRLOG_DEBUG("The TOA CMD hex String:%s\n",hexstring.c_str());
@@ -1956,7 +1966,7 @@ BtrTileMgr::form_TOA_CMD_READY_Payload (
     BTRLEMGRLOG_TRACE("Entering..\n");
     unsigned char* b64decoded_cmd = NULL;
     std::string hexstring;
-
+    errno_t rc = -1; 
     size_t cmdReady_decodlen=0;
 
     if(!m_stRingAttributes.cmd_Ready.cmd.empty() && !m_stRingAttributes.cmd_Ready.rsp_mask.empty() ) {
@@ -1977,8 +1987,12 @@ BtrTileMgr::form_TOA_CMD_READY_Payload (
         char hexbyte[3] = {'\0'};
 
         for(unsigned int i=0; i < cmdReady_decodlen ; i++) {
-            sprintf(hexbyte,"%02x",b64decoded_cmd[i]);
-            hexstring += hexbyte;
+            rc = sprintf_s(hexbyte,  sizeof(hexbyte), "%02x",b64decoded_cmd[i]);
+            if (rc < EOK)
+	    {
+		    ERR_CHK(rc);
+	    }
+	    hexstring += hexbyte;
         }
 
         BTRLEMGRLOG_DEBUG("The TOA CMD hex String:%s\n",hexstring.c_str());
@@ -2031,7 +2045,7 @@ BtrTileMgr::form_TOA_CMD_PLAY_Payload (
     BTRLEMGRLOG_TRACE("Entering..\n");
     unsigned char* b64decoded_cmd = NULL;
     std::string hexstring;
-
+    errno_t rc = -1;
     size_t cmdPlay_decodlen=0;
 
     if(!m_stRingAttributes.cmd_Play.cmd.empty() && !m_stRingAttributes.cmd_Play.rsp_mask.empty() ) {
@@ -2052,8 +2066,13 @@ BtrTileMgr::form_TOA_CMD_PLAY_Payload (
         char hexbyte[3] = {'\0'};
 
         for(unsigned int i=0; i < cmdPlay_decodlen ; i++) {
-            sprintf(hexbyte,"%02x",b64decoded_cmd[i]);
-            hexstring += hexbyte;
+            rc = sprintf_s(hexbyte,  sizeof(hexbyte), "%02x",b64decoded_cmd[i]);
+            if(rc < EOK)
+	    {
+		    ERR_CHK(rc);
+	    }
+
+	    hexstring += hexbyte;
         }
 
         BTRLEMGRLOG_DEBUG("The TOA CMD hex String:%s\n",hexstring.c_str());
@@ -2205,13 +2224,17 @@ void BtrTileMgr::constructAdvDataPayload_HashTileId(std::string &mac, std::strin
     payload.append("0303edfe");
 
     /* Service Data payload : Length + Type + ServiceData(key + Value) */
+    errno_t rc = -1;
     int servDataLen = 0;
     std::string servDataType = "16";
     std::string servDatakey = "edfe";
     servDataLen = (servDataType.length() + servDatakey.length() + serviceData.length())/2;
     char srvDataLen_buff[9] = {'\0'};
-    sprintf(srvDataLen_buff, "%02x", servDataLen);
-
+    rc = sprintf_s(srvDataLen_buff, sizeof(srvDataLen_buff), "%02x", servDataLen);
+    if (rc < EOK)
+    {
+	    ERR_CHK(rc);
+    }
     payload.append(srvDataLen_buff);
     payload.append(servDataType);
 
@@ -2234,11 +2257,11 @@ BtrTileMgr::populateStagingDiscoveryRingURL (
     if (tmpfile.is_open()){
         while ( (getline (tmpfile,line)) && (index < 2) ){
             if(index==0){
-                strcpy(gStagingDiscoveryURL,line.c_str());
+		STRCPY_S(gStagingDiscoveryURL,sizeof(gStagingDiscoveryURL),line.c_str());
             }
             else{
-                strcpy(gStagingRingURL,line.c_str());
-            }
+                STRCPY_S(gStagingRingURL,sizeof(gStagingRingURL),line.c_str());
+   }
             index++;
         }
         tmpfile.close();

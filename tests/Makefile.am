@@ -20,8 +20,9 @@ SUBDIRS =
 
 INCLUDE_FILES =
 
-AM_CPPFLAGS = -Wall -Werror -I${top_srcdir}/include -I${top_srcdir}/rpc ${RPC_FLAGS} -I$(PKG_CONFIG_SYSROOT_DIR)${includedir}/rdk/iarmbus
+AM_CPPFLAGS = -Wall -Werror -I${top_srcdir}/include -I${top_srcdir}/rpc ${RPC_FLAGS} -I$(PKG_CONFIG_SYSROOT_DIR)${includedir}/rdk/iarmbus -I${top_srcdir}/include/safec $(SAFEC_CPPFLAGS)
 
 AM_LDFLAGS = -ldbus-1  -lIARMBus
+AM_LDFLAGS += $(SAFEC_LFLAGS)
 bin_PROGRAMS = btrLeMgrTest
 btrLeMgrTest_SOURCES = btrLeMgr_test.cpp

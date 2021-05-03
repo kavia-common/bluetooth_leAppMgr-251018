@@ -17,18 +17,18 @@
 # limitations under the License.
 ##########################################################################
 SUBDIRS =
-AM_CXXFLAGS = -Wall -Werror -I${top_srcdir}/include -I${top_srcdir}/include/btrmgrif -I${top_srcdir}/rpc -I$(PKG_CONFIG_SYSROOT_DIR)${includedir}/rdk/iarmbus -I${top_srcdir}/rpc -I$(PKG_CONFIG_SYSROOT_DIR)${includedir}/wdmp-c  -I$(PKG_CONFIG_SYSROOT_DIR)${includedir} $(BREAKPAD_CFLAGS)
+AM_CXXFLAGS = -Wall -Werror -I${top_srcdir}/include -I${top_srcdir}/include/btrmgrif -I${top_srcdir}/rpc -I$(PKG_CONFIG_SYSROOT_DIR)${includedir}/rdk/iarmbus -I${top_srcdir}/rpc -I$(PKG_CONFIG_SYSROOT_DIR)${includedir}/wdmp-c  -I$(PKG_CONFIG_SYSROOT_DIR)${includedir} $(BREAKPAD_CFLAGS) 	
 
-AM_CXXFLAGS += -I${top_srcdir}/rpc -I$(PKG_CONFIG_SYSROOT_DIR)${includedir}/rdk/iarmbus -I${top_srcdir}/rpc 
+AM_CXXFLAGS += -I${top_srcdir}/rpc -I$(PKG_CONFIG_SYSROOT_DIR)${includedir}/rdk/iarmbus -I${top_srcdir}/rpc -I${top_srcdir}/include/safec
 
 AM_CXXFLAGS += "-std=c++11"
 if WITH_RDK_LOGGER
 AM_CXXFLAGS += $(RDK_LOGGER_FLAG)
 endif 
-
+AM_CXXFLAGS += $(SAFEC_CPPFLAGS)
 AM_LDFLAGS = -lBTMgr $(CURL_LIBS)
 AM_LDFLAGS += -ldbus-1  -lIARMBus
-AM_LDFLAGS += $(LIBCJSON_LIBS) $(BREAKPAD_LFLAGS)
+AM_LDFLAGS += $(LIBCJSON_LIBS) $(BREAKPAD_LFLAGS) $(SAFEC_LFLAGS)
 AM_LDFLAGS += -luuid
 
 if WITH_RDK_LOGGER
@@ -47,4 +47,4 @@ AM_LDFLAGS += -lssl -lcrypto -lrfcapi -lpthread
 bin_PROGRAMS = btrLeAppMgr 
 #btrLeAppMgr_LDADD = btrLeMgr.la
 btrLeAppMgr_SOURCES = btrmgrif/btrMgrIf.cpp btrLeMgr_utils.cpp btrLeMgrBase.cpp btrTileMgr.cpp btrLeMgr.cpp ${top_srcdir}/rpc/lemgr_iarm_ext_if.cpp ${top_srcdir}/rpc/lemgr_iarm_int_if.cpp
-include_HEADERS = $(top_srcdir)/rpc/lemgr_iarm_interface.h
+include_HEADERS = $(top_srcdir)/rpc/lemgr_iarm_interface.h 

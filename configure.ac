@@ -68,6 +68,30 @@ AC_ARG_ENABLE([breakpad],
 AC_SUBST(BREAKPAD_CFLAGS)
 AC_SUBST(BREAKPAD_LFLAGS)
 
+#check for safec
+SAFEC_CFLAGS=" "
+SAFEC_CPPFLAGS=" "
+SAFEC_LFLAGS=" "
+IS_SAFEC_ENABLED=" "
+AC_ARG_ENABLE([safec],
+        AS_HELP_STRING([--enable-safec],[enables safec replacement (default is no)]),
+        [
+          case "${enableval}" in
+           yes) IS_SAFEC_ENABLED=true
+                SAFEC_CFLAGS="`pkg-config --cflags libsafec` "
+		SAFEC_CPPFLAGS="`pkg-config --cflags libsafec` "
+	        SAFEC_LFLAGS=" `pkg-config --libs libsafec`";;
+           no)  IS_SAFEC_ENABLED=false
+                SAFEC_CFLAGS="-DSAFEC_DUMMY_API";;
+          *) AC_MSG_ERROR([bad value ${enableval} for --enable-safec]) ;;
+           esac
+           ],
+        [SAFEC_CFLAGS="-DSAFEC_DUMMY_API";echo "safec is disabled"])
+AM_CONDITIONAL([IS_SAFEC_ENABLED], [test x$IS_SAFEC_ENABLED = xtrue])
+AC_SUBST(SAFEC_CFLAGS)
+AC_SUBST(SAFEC_CPPFLAGS)
+AC_SUBST(SAFEC_LFLAGS)
+
 # Check for rdk logger
  AC_ARG_ENABLE([rdk-logger],
                AS_HELP_STRING([--enable-rdk-logger],[enable rdk logger (default is no)]),

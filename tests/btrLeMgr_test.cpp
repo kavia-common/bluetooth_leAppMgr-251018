@@ -28,6 +28,8 @@
 //#include "btrLeMgr.h"
 #include "lemgr_iarm_interface.h"
 
+#include "safec_lib.h"
+
 
 volatile int wait = 1;
 int uselection = 0;
@@ -117,11 +119,10 @@ void test_doLeTileCmdRequest() {
     }
 
     leTileRequestHandleParam_t param;
-    memset(&param, 0, sizeof(param));
+    MEMSET_S(&param,  sizeof(param), 0, sizeof(param));
 
     printf("[%s] Entering...\r\n", __FUNCTION__);
     IARM_Result_t retVal = IARM_RESULT_SUCCESS;
-
     strncpy(param.request, jsonStr, strlen(jsonStr));
     retVal = IARM_Bus_Call(IARM_BUS_BTRLEMGR_NAME, IARM_BUS_LEMGR_API_leTileRequest, (void *)&param, sizeof(leTileRequestHandleParam_t ));
     printf("\n***********************************");
@@ -138,7 +139,7 @@ void test_doRingATile()
 {
 //    BTRLEMGR_Result_t rc = LEMGR_RESULT_SUCCESS;
     leRingATileHandleParam_t param;
-    memset(&param, 0, sizeof(param));
+    MEMSET_S(&param,  sizeof(param), 0, sizeof(param));
     printf("[%s] Entering...\r\n", __FUNCTION__);
 
     //unsigned long long id;
@@ -157,9 +158,9 @@ void test_doRingATile()
     trigger = 1;
     if(trigger) {
         std::cout << "\nYou  Trigger [0/1] :" ;
-        strcpy (param.Id, (char *)id);
-        strcpy (param.sessionId, (char *)sess.c_str());
-        param.triggerCmd = trigger;
+	STRCPY_S(param.Id, sizeof(param.Id), (char *)id);
+	STRCPY_S(param.sessionId, sizeof(param.sessionId), (char *)sess.c_str());
+	 param.triggerCmd = trigger;
         IARM_Result_t retVal = IARM_RESULT_SUCCESS;
 
         retVal = IARM_Bus_Call(IARM_BUS_BTRLEMGR_NAME, IARM_BUS_LEMGR_API_leRingATile, (void *)&param, sizeof(leRingATileHandleParam_t ));

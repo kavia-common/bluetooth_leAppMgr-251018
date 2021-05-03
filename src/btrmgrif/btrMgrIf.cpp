@@ -25,6 +25,7 @@
 #include "btmgr.h"
 #include "btrLeMgr_logger.h"
 #include "btrLeMgr_utils.h"
+#include "safec_lib.h"
 
 BtrMgrIf* BtrMgrIf::m_instance = NULL;
 
@@ -57,7 +58,7 @@ BtrMgrIf::eventCallback (
              */
             BTRMGR_Result_t rc = BTRMGR_RESULT_SUCCESS;
             BTRMGR_DevicesProperty_t deviceProperty;
-            memset (&deviceProperty, 0, sizeof(deviceProperty));
+            MEMSET_S(&deviceProperty,  sizeof(deviceProperty), 0, sizeof(deviceProperty));
             std::string servData;
 
             rc = BTRMGR_GetDeviceProperties(0, event.m_discoveredDevice.m_deviceHandle, &deviceProperty);
@@ -85,7 +86,8 @@ BtrMgrIf::eventCallback (
                             stTileProp.m_notifyData.clear();
                         }
                         {
-                            stTileProp.m_devId      = event.m_discoveredDevice.m_deviceHandle;
+                            errno_t rc = -1;
+			    stTileProp.m_devId      = event.m_discoveredDevice.m_deviceHandle;
                             stTileProp.m_macAddr    = event.m_discoveredDevice.m_deviceAddress;
                             stTileProp.m_name       = event.m_discoveredDevice.m_name;
                             stTileProp.m_isLeDevice = event.m_discoveredDevice.m_isLowEnergyDevice;
@@ -102,9 +104,13 @@ BtrMgrIf::eventCallback (
                                     char buffer [3];
                                     for(unsigned int j = 0; j < deviceProperty.m_adServiceData[k].m_len; j++)
                                     {
-                                        sprintf( buffer,("%02x"),deviceProperty.m_adServiceData[k].m_ServiceData[j]);
-                                        stTileProp.m_adServiceData.append(buffer);
-                                        memset( buffer, 0, 3*sizeof(char));
+                                        rc = sprintf_s( buffer, sizeof(buffer), ("%02x"),deviceProperty.m_adServiceData[k].m_ServiceData[j]);
+                                        if(rc < EOK)
+					{
+						ERR_CHK(rc);
+					}
+					stTileProp.m_adServiceData.append(buffer);
+                                        MEMSET_S( buffer,  3*sizeof(char), 0, 3*sizeof(char));
                                     }
 
                                     BTRLEMGRLOG_INFO("Tile (%s) having ServiceData [ %s]\n\n", stTileProp.m_macAddr.c_str(), stTileProp.m_adServiceData.c_str());
@@ -278,7 +284,7 @@ BtrMgrIf::eventCallback (
             BTRLEMGRLOG_DEBUG ("\tDevAddr     %s\n",    event.m_pairedDevice.m_deviceAddress);
 
             stBtMgrIfLeProp stTileProp;
-            memset(&stTileProp,0,sizeof(stTileProp));
+            MEMSET_S(&stTileProp,sizeof(stTileProp),0,sizeof(stTileProp));
             {
                 stTileProp.m_devId      = event.m_pairedDevice.m_deviceHandle;
                 stTileProp.m_macAddr    = event.m_pairedDevice.m_deviceAddress;
@@ -460,7 +466,7 @@ BtrMgrIf::getLeDeviceList (
     else {
         for (int j = 0; j< discoveredDevices.m_numOfDevices; j++) {
             BTRMGR_DevicesProperty_t deviceProperty;
-            memset (&deviceProperty, 0, sizeof(deviceProperty));
+            MEMSET_S(&deviceProperty, sizeof(deviceProperty), 0, sizeof(deviceProperty));
             BTRMgrDeviceHandle handle = discoveredDevices.m_deviceProperty[j].m_deviceHandle;
 
             rc = BTRMGR_GetDeviceProperties(0, handle, &deviceProperty);
